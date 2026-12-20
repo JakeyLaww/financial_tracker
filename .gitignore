@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# fin-tracker files: never commit real financial data or local config
+data/
+config.yaml
+*.csv
+*.CSV
+.lock
+!tests/fixtures/**
+!tests/fixtures/**/*.csv
+!tests/fixtures/**/*.CSV

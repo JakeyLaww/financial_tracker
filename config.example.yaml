@@ -1,0 +1,53 @@
+# Copy to config.yaml and edit. Keep real employer names and account
+# identifiers in config.yaml only; that file is gitignored.
+
+transfers:
+  investment:
+    - SCHWAB BROKERAGE MONEYLINK
+  internal:
+    - CAPITAL ONE MOBILE PYMT
+    - CAPITAL ONE ONLINE PYMT
+    - CAPITAL ONE MOBILE PMT
+    - INTERNET PAYMENT - THANKYOU
+    - ONLINE PAYMENT, THANK YOU
+    - CITI CARD ONLINE PAYMENT
+    - DISCOVER E-PAYMENT
+    - CAPITAL ONE TRANSFER
+    - I/B TRANSFER
+    - Preauthorized Withdrawal
+    - Preauthorized Deposit
+
+cashback:
+  - CASH BACK
+  - CREDIT-CASH BACK REWARD
+  - CASHBACK BONUS REDEMPTION
+
+# First matching rule wins. Put specific patterns before general ones.
+categories:
+  - category: gas
+    patterns:
+      - COSTCO GAS
+  - category: groceries
+    patterns:
+      - COSTCO
+      - TRADER JOE
+      - WHOLE FOODS
+  - category: dining
+    patterns:
+      - RESTAURANT
+      - CAFE
+      - COFFEE
+  - category: transit
+    patterns:
+      - TRANSIT
+      - METRO
+  - category: payroll
+    patterns:
+      - PAYROLL
+  - category: interest
+    patterns:
+      - INTEREST PAID
+      - MONTHLY INTEREST
+
+# Optional filename overrides. filename_contains is a case-insensitive substring.
+accounts: []

@@ -1,0 +1,8 @@
+Status,Date,Description,Debit,Credit,Member Name
+Pending,03/11/2026,"PENDING MERCHANT",9.99,,Alex Example
+Cleared,03/10/2026,"ONLINE PAYMENT, THANK YOU",,-25.00,Alex Example
+Cleared,03/09/2026,"CREDIT-CASH BACK REWARD",,-5.00,
+Cleared,03/08/2026,"COSTCO GAS #1000 EXAMPLE CITY",20.90,,Alex Example
+Cleared,03/07/2026,,4.50,,
+Cleared,03/06/2026,"CITY TRANSIT",2.75,,Alex Example
+Cleared,03/06/2026,"CITY TRANSIT",2.75,,Alex Example
