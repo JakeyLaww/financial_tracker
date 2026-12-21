@@ -23,11 +23,11 @@ config.yaml                   # local rules (gitignored)
 config.example.yaml           # committed template with generic patterns
 ```
 
-`Person` is the inbox subdirectory name (`data/inbox/jake/file.csv` → `jake`). `Account` is inferred from the filename, with an optional override in `config.yaml`.
+`Person` is the inbox subdirectory name (`data/inbox/john/file.csv` → `john`). `Account` is inferred from the filename, with an optional override in `config.yaml`.
 
 Filename convention: `<person>_<acct_type>_<account>_<date_range>.csv`
 
-Example: `jake_cc_citicostco_2026_01-01_12-20.CSV` → account `citicostco`.
+Example: `john_cc_rewards_2026_01-01_12-20.CSV` → account `rewards`.
 
 Config may map a filename pattern or exact stem to a canonical account name and `AccountKind` (`checking`, `hysa`, or `credit_card`).
 
@@ -111,8 +111,8 @@ One end-of-day row per `(Date, Person, Account)`. Credit-card adapters emit no b
   "version": 1,
   "files": {
     "<sha256 hex of file bytes>": {
-      "path": "inbox/jake/example.csv",
-      "archived_as": "archive/jake/example.csv",
+      "path": "inbox/john/example.csv",
+      "archived_as": "archive/john/example.csv",
       "processed_at": "2026-12-20T21:00:00Z"
     }
   }

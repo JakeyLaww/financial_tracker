@@ -231,3 +231,6 @@ config.yaml
 !tests/fixtures/**
 !tests/fixtures/**/*.csv
 !tests/fixtures/**/*.CSV
+
+# local rules
+.cursor/
