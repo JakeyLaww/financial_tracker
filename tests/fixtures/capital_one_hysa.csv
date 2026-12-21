@@ -1,0 +1,5 @@
+Account Number,Transaction Description,Transaction Date,Transaction Type,Transaction Amount,Balance
+0000,Monthly Interest Paid,03/31/26,Credit,12.34,1012.34
+0000,Preauthorized Withdrawal to EXAMPLE BANK checking account XXX0000,03/15/26,Debit,200.00,1000.00
+0000,Preauthorized Deposit from EXAMPLE BANK checking account XXX0000,03/01/26,Credit,500.00,1200.00
+0000,Monthly Interest Paid,02/28/26,Credit,10.00,700.00
