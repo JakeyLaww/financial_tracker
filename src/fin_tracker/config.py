@@ -82,6 +82,26 @@ def parse_config(text: str) -> AppConfig:
     return AppConfig.model_validate(loaded)
 
 
+def infer_account_kind_from_filename(filename: str, config: AppConfig) -> AccountKind | None:
+    """Return the account kind implied by a statement filename, if known.
+
+    Config overrides win when they set ``kind``. Otherwise ``cc`` filenames are
+    credit cards and ``bank`` filenames use checking/HYSA sign rules.
+    """
+    name = Path(filename).name
+    lowered = name.lower()
+    for override in config.accounts:
+        if override.filename_contains.lower() in lowered and override.kind is not None:
+            return override.kind
+
+    match = _FILENAME_RE.match(Path(name).stem)
+    if match is None:
+        return None
+    if match.group("acct_type").lower() == "cc":
+        return AccountKind.CREDIT_CARD
+    return AccountKind.CHECKING
+
+
 def infer_account_from_filename(filename: str, config: AppConfig) -> str:
     """Return the account name for an inbox CSV filename.
 

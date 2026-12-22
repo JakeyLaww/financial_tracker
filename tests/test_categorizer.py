@@ -77,7 +77,6 @@ def test_internal_bank_transfers() -> None:
         "CITI CARD ONLINE PAYMENT",
         "DISCOVER E-PAYMENT",
         "CAPITAL ONE TRANSFER",
-        "I/B TRANSFER FM SOMEONE",
         "Preauthorized Withdrawal to EXAMPLE BANK",
         "Preauthorized Deposit from EXAMPLE BANK",
     ):
@@ -96,6 +95,13 @@ def test_checking_income_and_expense() -> None:
 def test_uncategorized_fallback() -> None:
     result = classify(_txn("MYSTERY MERCHANT", "-3.00", AccountKind.CHECKING), CONFIG)
     assert result == (TxnType.EXPENSE, "UNCATEGORIZED")
+
+
+def test_ib_transfer_is_household_cash_flow() -> None:
+    incoming = classify(_txn("I/B TRANSFER FM SOMEONE", "25.00", AccountKind.CHECKING), CONFIG)
+    outgoing = classify(_txn("I/B TRANSFER TO SOMEONE", "-40.00", AccountKind.CHECKING), CONFIG)
+    assert incoming == (TxnType.INCOME, "UNCATEGORIZED")
+    assert outgoing == (TxnType.EXPENSE, "UNCATEGORIZED")
 
 
 def test_cashback_requires_positive_amount() -> None:

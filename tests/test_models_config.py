@@ -9,7 +9,11 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from fin_tracker.config import infer_account_from_filename, parse_config
+from fin_tracker.config import (
+    infer_account_from_filename,
+    infer_account_kind_from_filename,
+    parse_config,
+)
 from fin_tracker.models import (
     AccountKind,
     BalanceSnapshot,
@@ -100,6 +104,18 @@ def test_infer_account_override() -> None:
     assert (
         infer_account_from_filename("alex_cc_warehouse_2026_01-01_12-20.CSV", config)
         == "citi_warehouse"
+    )
+
+
+def test_infer_account_kind_from_filename() -> None:
+    config = parse_config(EXAMPLE_CONFIG.read_text(encoding="utf-8"))
+    assert (
+        infer_account_kind_from_filename("alex_cc_warehouse_2026_01-01_12-20.CSV", config)
+        is AccountKind.CREDIT_CARD
+    )
+    assert (
+        infer_account_kind_from_filename("alex_bank_checking_2026_01-01_12-20.csv", config)
+        is AccountKind.CHECKING
     )
 
 

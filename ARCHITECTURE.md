@@ -217,6 +217,8 @@ All pattern matches are case-insensitive substring checks against the normalized
 1. `transfers.investment` → `Type=Transfer`, `Category=investment`
 2. `transfers.internal` → `Type=Transfer`, `Category=transfer`
    One list covers credit-card bill payments **and** checking/HYSA internal transfers.
+   Person-to-person bank movements such as `I/B TRANSFER` are not internal transfers.
+   They stay in cash flow: checking/HYSA inflows are Income and outflows are Expense.
 3. `cashback` patterns, and only when `Amount > 0` → `Type=Income`, `Category=cashback`
 4. Ordered `categories` rules set `Category`. If nothing matches, `Category=UNCATEGORIZED`.
    `Type` then comes from the account kind:
@@ -248,6 +250,8 @@ Report line **Net Transferred to Brokerage** =
 A checking outflow of `-500.00` therefore contributes `+500.00` transferred to brokerage. An inflow from brokerage (`+500.00`) reduces the net. The list is extensible in config; v1 ships with the brokerage money-link pattern in the example file.
 
 Internal transfers (`Category=transfer`) are excluded from Income, Expenses, Net Savings, and the brokerage line.
+
+Person-to-person transfers are household cash flow. An incoming `I/B TRANSFER FM` is Income; an outgoing `I/B TRANSFER TO` is Expense. Category comes from config, or `UNCATEGORIZED` until `review` assigns one.
 
 ## Reports
 
@@ -288,11 +292,15 @@ A crash between steps 5 and 6 is safe: the next run sees the file hash in `state
 
 `report` does not take the ingest lock; it reads the last fully replaced CSVs.
 
+`reclassify` and `review` take the ingest lock, recompute Type/Category from the current config, and rewrite `transactions.csv`. `review` then walks remaining `UNCATEGORIZED` rows. A saved review answer appends a pattern to `config.yaml`.
+
 ## CLI
 
 ```
 fin-tracker ingest [--config PATH] [--data-dir PATH]
 fin-tracker report [--month YYYY-MM] [--person NAME] [--config PATH] [--data-dir PATH]
+fin-tracker reclassify [--config PATH] [--data-dir PATH]
+fin-tracker review [--list] [--config PATH] [--data-dir PATH]
 ```
 
 Defaults: `./config.yaml` and `./data`. A systemd timer or cron job can point both flags at server paths.
