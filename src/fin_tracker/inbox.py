@@ -33,8 +33,7 @@ def lock_path(data_dir: Path) -> Path:
     return data_dir / ".lock"
 
 
-def discover_inbox_files(data_dir: Path) -> tuple[InboxFile, ...]:
-    root = inbox_dir(data_dir)
+def _discover_person_csvs(root: Path) -> tuple[InboxFile, ...]:
     if not root.is_dir():
         return ()
     found: list[InboxFile] = []
@@ -43,6 +42,14 @@ def discover_inbox_files(data_dir: Path) -> tuple[InboxFile, ...]:
             if path.is_file() and path.suffix.lower() == ".csv":
                 found.append(InboxFile(person=person_dir.name, path=path))
     return tuple(found)
+
+
+def discover_inbox_files(data_dir: Path) -> tuple[InboxFile, ...]:
+    return _discover_person_csvs(inbox_dir(data_dir))
+
+
+def discover_archive_files(data_dir: Path) -> tuple[InboxFile, ...]:
+    return _discover_person_csvs(archive_dir(data_dir))
 
 
 def read_bytes(path: Path) -> bytes:

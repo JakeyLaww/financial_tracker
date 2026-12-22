@@ -35,6 +35,9 @@ Supported v1 formats, detected by header row:
 uv run fin-tracker ingest
 uv run fin-tracker report --month 2026-03
 uv run fin-tracker report --month 2026-03 --person john
+uv run fin-tracker reclassify
+uv run fin-tracker review
+uv run fin-tracker review --list
 ```
 
 `--config` and `--data-dir` default to `./config.yaml` and `./data`.
@@ -49,15 +52,15 @@ uv run fin-tracker report --month 2026-03 --person john
 - Net Transferred to Brokerage
 - Spending by category
 
-Money in is positive. Money out is negative. Credit-card bill payments and internal bank transfers are `Type=Transfer` and are excluded from income, expenses, and savings.
+Money in is positive. Money out is negative. Credit-card bill payments and transfers between your own accounts are `Type=Transfer` and are excluded from income, expenses, and savings. Person-to-person movements such as `I/B TRANSFER` stay in cash flow.
 
-If you change `config.yaml`, rebuild the ledger. Existing rows are not reclassified on a normal ingest:
+If you change `config.yaml`, reclassify the existing ledger. A normal ingest does not rewrite Type or Category on rows that are already stored:
 
 ```bash
-mv data/archive/<person>/* data/inbox/<person>/
-rm -f data/transactions.csv data/balances.csv data/state.json
-uv run fin-tracker ingest
+uv run fin-tracker reclassify
 ```
+
+`review` reclassifies first, then walks remaining `UNCATEGORIZED` rows. It lists the categories from `config.yaml` once at the start. Type a category name or number at `Choice:`, or use `t` transfer, `i` investment, `s` skip, `q` quit, and `?` help. After a category, `Remember this merchant for next time?` saves that merchant text to `config.yaml`.
 
 ## Server deployment
 
@@ -103,4 +106,4 @@ uv run mypy src tests
 
 Tests use synthetic fixtures in `tests/fixtures/`. Do not put real statements, `config.yaml`, or files from `data/` into git.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) before changing schemas, adapters, or deduplication.
+See [ARCHITECTURE.md](ARCHITECTURE.md) before changing schemas, adapters, classification, or deduplication.
