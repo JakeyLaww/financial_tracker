@@ -6,7 +6,7 @@
 
 - Deterministic, idempotent ingest. Re-running on the same files is a no-op.
 - `Decimal` for every money value. Never `float`.
-- Pure parsing, classification, dedup, and report math. Filesystem I/O lives in `inbox.py`, `ledger.py`, and `cli.py`.
+- Pure parsing, classification, dedup, report math, and reminder payload building. Filesystem I/O lives in `inbox.py`, `ledger.py`, and `cli.py`. Discord HTTP I/O lives in `notify.py`.
 - Runtime dependencies stay small: stdlib plus `pydantic` (config validation) and `pyyaml`.
 - Real statements, account numbers, member names, and `config.yaml` never enter git.
 
@@ -43,6 +43,7 @@ Config may map a filename pattern or exact stem to a canonical account name and 
 | `categorizer.py` | Assign `Type` and `Category` | none |
 | `dedup.py` | Occurrence index, `Txn_ID`, merge | none |
 | `reporter.py` | Build and render Month + YTD reports | none |
+| `notify.py` | Discord reminder payloads and webhook POST | HTTP |
 | `models.py` | Frozen domain types | none |
 | `config.py` | Pydantic schema, `parse_config(text)` | none |
 
@@ -294,6 +295,8 @@ A crash between steps 5 and 6 is safe: the next run sees the file hash in `state
 
 `reclassify` and `review` take the ingest lock, recompute Type/Category from the current config, and rewrite `transactions.csv`. `review` then walks remaining `UNCATEGORIZED` rows. A saved review answer appends a pattern to `config.yaml`.
 
+`remind cc` and `remind upload` do not take the ingest lock and do not read `data/`. They build a Discord webhook payload and POST it unless `--dry-run` is set. The webhook URL comes from `FIN_TRACKER_DISCORD_WEBHOOK` when that variable is set, otherwise from `notifications.discord_webhook_url`.
+
 ## CLI
 
 ```
@@ -301,11 +304,12 @@ fin-tracker ingest [--config PATH] [--data-dir PATH]
 fin-tracker report [--month YYYY-MM] [--person NAME] [--config PATH] [--data-dir PATH]
 fin-tracker reclassify [--config PATH] [--data-dir PATH]
 fin-tracker review [--list] [--config PATH] [--data-dir PATH]
+fin-tracker remind {cc,upload} [--dry-run] [--config PATH]
 ```
 
 Defaults: `./config.yaml` and `./data`. A systemd timer or cron job can point both flags at server paths.
 
-Exit codes: `0` success; `1` one or more files failed or the lock was busy; `2` usage / config error.
+Exit codes: `0` success; `1` one or more files failed, the lock was busy, or a Discord webhook POST failed; `2` usage / config error, including a missing webhook URL.
 
 ## Testing contract
 

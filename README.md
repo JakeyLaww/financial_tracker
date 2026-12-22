@@ -9,7 +9,7 @@ uv sync
 cp config.example.yaml config.yaml
 ```
 
-Edit `config.yaml` with your category, transfer, and cashback patterns. `config.yaml` and everything under `data/` are gitignored.
+Edit `config.yaml` with your category, transfer, and cashback patterns.
 
 ## Data layout
 
@@ -38,13 +38,15 @@ uv run fin-tracker report --month 2026-03 --person john
 uv run fin-tracker reclassify
 uv run fin-tracker review
 uv run fin-tracker review --list
+uv run fin-tracker remind cc --dry-run
+uv run fin-tracker remind upload --dry-run
 ```
 
 `--config` and `--data-dir` default to `./config.yaml` and `./data`.
 
-`ingest` is idempotent: file SHA-256 hashes live in `data/state.json`, and transaction identity is a deterministic `Txn_ID`. Re-running on the same files is a no-op. Processed files move to `data/archive/<person>/`.
+The `fin-tracker ingest` command is idempotent: file SHA-256 hashes live in `data/state.json`, and transaction identity is a deterministic `Txn_ID`. Re-running on the same files is a no-op. Processed files move to `data/archive/<person>/`. A non-zero ingest exit status means a file failed to parse or the data-dir lock was busy. Failed files stay in the inbox.
 
-`report` prints, for the target month and for YTD through that month:
+The `fin-tracker report` command prints, for the target month and for YTD through that month:
 
 - Total Income
 - Total Expenses
@@ -52,49 +54,17 @@ uv run fin-tracker review --list
 - Net Transferred to Brokerage
 - Spending by category
 
-Money in is positive. Money out is negative. Credit-card bill payments and transfers between your own accounts are `Type=Transfer` and are excluded from income, expenses, and savings. Person-to-person movements such as `I/B TRANSFER` stay in cash flow.
+Money in is positive. Money out is negative. Credit-card bill payments and transfers between your own accounts are `Type=Transfer` and are excluded from income, expenses, and savings.
 
-If you change `config.yaml`, reclassify the existing ledger. A normal ingest does not rewrite Type or Category on rows that are already stored:
+If you change `config.yaml`, run `fin-tracker reclassify` to reclassify the existing ledger. A normal ingest does not rewrite Type or Category on rows that are already stored:
 
 ```bash
 uv run fin-tracker reclassify
 ```
 
-`review` reclassifies first, then walks remaining `UNCATEGORIZED` rows. It lists the categories from `config.yaml` once at the start. Type a category name or number at `Choice:`, or use `t` transfer, `i` investment, `s` skip, `q` quit, and `?` help. After a category, `Remember this merchant for next time?` saves that merchant text to `config.yaml`.
+The `fin-tracker review` command reclassifies first, then walks remaining `UNCATEGORIZED` rows and queries on how you would like to classify the transaction.
 
-## Server deployment
-
-Example systemd units for an periodic ingest:
-
-```ini
-# /etc/systemd/system/fin-tracker.service
-[Unit]
-Description=fin-tracker ingest
-
-[Service]
-Type=oneshot
-WorkingDirectory=/opt/fin-tracker
-ExecStart=/opt/fin-tracker/.venv/bin/fin-tracker ingest --config /opt/fin-tracker/config.yaml --data-dir /opt/fin-tracker/data
-```
-
-```ini
-# /etc/systemd/system/fin-tracker.timer
-[Unit]
-Description=Run fin-tracker ingest hourly
-
-[Timer]
-OnCalendar=hourly
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-```bash
-sudo systemctl enable --now fin-tracker.timer
-```
-
-A non-zero ingest exit status means a file failed to parse or the data-dir lock was busy. Failed files stay in the inbox.
+`fin-tracker remind cc` and `fin-tracker remind upload` post a short Discord webhook message.
 
 ## Testing & Verification
 

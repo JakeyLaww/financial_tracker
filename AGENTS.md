@@ -13,7 +13,7 @@ Read `@ARCHITECTURE.md` before modifying schemas, adapters, or deduplication log
 ## Coding Standards
 - Python 3.12+, strict type hints everywhere, `Decimal` for all money (never `float`).
 - Pure functions for parsing, classification, dedup, and report math.
-- Keep filesystem I/O in `inbox.py` (discover, hash, lock, archive), `ledger.py` (CSV / `state.json`), and `cli.py` (config load, logging). `ingest.py` orchestrates a run and does not open files itself.
+- Keep filesystem I/O in `inbox.py` (discover, hash, lock, archive), `ledger.py` (CSV / `state.json`), and `cli.py` (config load, logging). Discord HTTP I/O lives in `notify.py`. `ingest.py` orchestrates a run and does not open files itself.
 - Never commit real financial data. All test fixtures in `tests/fixtures/` must use synthetic, anonymized data.
 - Every bug fix or new bank adapter requires a unit test in `tests/`.
 
