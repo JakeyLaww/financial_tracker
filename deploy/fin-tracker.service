@@ -1,7 +1,0 @@
-[Unit]
-Description=fin-tracker ingest
-
-[Service]
-Type=oneshot
-WorkingDirectory=/opt/fin-tracker
-ExecStart=/opt/fin-tracker/.venv/bin/fin-tracker ingest --config /opt/fin-tracker/config.yaml --data-dir /opt/fin-tracker/data

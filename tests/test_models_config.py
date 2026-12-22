@@ -13,6 +13,7 @@ from fin_tracker.config import (
     infer_account_from_filename,
     infer_account_kind_from_filename,
     parse_config,
+    resolve_discord_webhook_url,
 )
 from fin_tracker.models import (
     AccountKind,
@@ -65,12 +66,35 @@ def test_example_config_parses() -> None:
     assert config.categories[0].category == "gas"
     assert config.categories[0].patterns[0] == "COSTCO GAS"
     assert config.categories[1].category == "groceries"
+    assert config.notifications.discord_webhook_url is None
+    assert config.notifications.mention_everyone is False
 
 
 def test_empty_config_uses_defaults() -> None:
     config = parse_config("")
     assert config.transfers.investment == ()
     assert config.categories == ()
+    assert config.notifications.discord_webhook_url is None
+    assert config.notifications.mention_everyone is False
+
+
+def test_notifications_blank_webhook_is_none() -> None:
+    config = parse_config("notifications:\n  discord_webhook_url: '  '\n")
+    assert config.notifications.discord_webhook_url is None
+
+
+def test_webhook_env_overrides_config() -> None:
+    config = parse_config("notifications:\n  discord_webhook_url: https://example.invalid/config\n")
+    resolved = resolve_discord_webhook_url(
+        config,
+        {"FIN_TRACKER_DISCORD_WEBHOOK": "https://example.invalid/env"},
+    )
+    assert resolved == "https://example.invalid/env"
+
+
+def test_webhook_falls_back_to_config() -> None:
+    config = parse_config("notifications:\n  discord_webhook_url: https://example.invalid/config\n")
+    assert resolve_discord_webhook_url(config, {}) == "https://example.invalid/config"
 
 
 def test_config_rejects_unknown_keys() -> None:

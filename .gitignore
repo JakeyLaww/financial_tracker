@@ -222,9 +222,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# fin-tracker files: never commit real financial data or local config
+# fin-tracker files: never commit real financial data, local config, or local deploy units
 data/
 config.yaml
+deploy/
 *.csv
 *.CSV
 .lock

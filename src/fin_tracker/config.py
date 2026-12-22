@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import os
 import re
+from collections.abc import Mapping
 from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from fin_tracker.models import AccountKind
+
+DISCORD_WEBHOOK_ENV = "FIN_TRACKER_DISCORD_WEBHOOK"
 
 _FILENAME_RE = re.compile(
     r"^(?P<person>[^_]+)_(?P<acct_type>bank|cc)_(?P<account>.+)_"
@@ -63,6 +67,21 @@ class AccountOverride(BaseModel):
         return stripped
 
 
+class NotificationsConfig(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    discord_webhook_url: str | None = None
+    mention_everyone: bool = False
+
+    @field_validator("discord_webhook_url")
+    @classmethod
+    def _blank_url_is_none(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
 class AppConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -70,6 +89,7 @@ class AppConfig(BaseModel):
     cashback: tuple[str, ...] = ()
     categories: tuple[CategoryRule, ...] = ()
     accounts: tuple[AccountOverride, ...] = ()
+    notifications: NotificationsConfig = Field(default_factory=NotificationsConfig)
 
 
 def parse_config(text: str) -> AppConfig:
@@ -80,6 +100,18 @@ def parse_config(text: str) -> AppConfig:
     if not isinstance(loaded, dict):
         raise ValueError("config root must be a mapping")
     return AppConfig.model_validate(loaded)
+
+
+def resolve_discord_webhook_url(
+    config: AppConfig,
+    environ: Mapping[str, str] | None = None,
+) -> str | None:
+    """Return the Discord webhook URL, preferring ``FIN_TRACKER_DISCORD_WEBHOOK``."""
+    env = os.environ if environ is None else environ
+    override = env.get(DISCORD_WEBHOOK_ENV, "").strip()
+    if override:
+        return override
+    return config.notifications.discord_webhook_url
 
 
 def infer_account_kind_from_filename(filename: str, config: AppConfig) -> AccountKind | None:

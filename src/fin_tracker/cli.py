@@ -1,21 +1,29 @@
-"""CLI entrypoint for ingest, report, reclassify, and review commands."""
+"""CLI entrypoint for ingest, report, reclassify, review, and remind commands."""
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
+from typing import cast
 
 from pydantic import ValidationError
 
-from fin_tracker.config import AppConfig, parse_config
+from fin_tracker.config import AppConfig, parse_config, resolve_discord_webhook_url
 from fin_tracker.config_edit import add_category_pattern, add_transfer_pattern
 from fin_tracker.inbox import LockBusyError, discover_archive_files, ingest_lock
 from fin_tracker.ingest import run_ingest
 from fin_tracker.ledger import load_balances, load_transactions, save_transactions
 from fin_tracker.models import AccountKind, Transaction
+from fin_tracker.notify import (
+    DiscordNotifyError,
+    ReminderKind,
+    build_reminder_payload,
+    send_discord_webhook,
+)
 from fin_tracker.reclassify import collect_account_kinds, reclassify_transactions
 from fin_tracker.reporter import build_report, parse_month, render_report
 from fin_tracker.review import (
@@ -59,6 +67,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--list",
         action="store_true",
         help="Print uncategorized rows and exit",
+    )
+    remind = sub.add_parser("remind", help="Send a Discord reminder")
+    remind.add_argument("kind", choices=("cc", "upload"), help="Reminder to send")
+    remind.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the webhook payload without sending",
     )
     return parser
 
@@ -208,6 +223,31 @@ def _run_review_locked(
     return 0
 
 
+def _run_remind(config_path: Path, kind: str, dry_run: bool) -> int:
+    loaded = _load_required_config(config_path)
+    if isinstance(loaded, int):
+        return loaded
+    webhook = resolve_discord_webhook_url(loaded)
+    if webhook is None:
+        print("discord webhook URL is not configured", file=sys.stderr)
+        return 2
+    payload = build_reminder_payload(
+        cast(ReminderKind, kind),
+        loaded.notifications.mention_everyone,
+    )
+    if dry_run:
+        json.dump(payload, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    try:
+        send_discord_webhook(webhook, payload)
+    except DiscordNotifyError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(f"sent {kind} reminder", file=sys.stderr)
+    return 0
+
+
 def _run_report(data_dir: Path, month_value: str | None, person: str | None) -> int:
     if month_value is None:
         today = date.today()
@@ -256,6 +296,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "report":
         return _run_report(data_dir, args.month, args.person)
+
+    if args.command == "remind":
+        return _run_remind(config_path, args.kind, args.dry_run)
 
     parser.print_help()
     return 2

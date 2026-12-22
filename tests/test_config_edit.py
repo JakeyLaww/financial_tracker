@@ -36,3 +36,11 @@ def test_add_internal_transfer_pattern() -> None:
     updated = add_transfer_pattern(EXAMPLE, "internal", "ZELLE TO ROOMMATE")
     config = parse_config(updated)
     assert "ZELLE TO ROOMMATE" in config.transfers.internal
+
+
+def test_add_pattern_preserves_notifications() -> None:
+    updated = add_category_pattern(EXAMPLE, "dining", "TACO SHOP")
+    config = parse_config(updated)
+    assert "notifications:" in updated
+    assert config.notifications.mention_everyone is False
+    assert config.notifications.discord_webhook_url is None

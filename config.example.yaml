@@ -51,3 +51,8 @@ categories:
 
 # Optional filename overrides. filename_contains is a case-insensitive substring.
 accounts: []
+
+# Optional Discord reminders. Keep the real webhook URL in gitignored config.yaml
+notifications:
+  discord_webhook_url:
+  mention_everyone: false
